@@ -46,6 +46,11 @@
   .note h3{margin:0 0 6px;font-size:.95em;color:var(--red)}
   .note ul{margin:0;padding-left:1.2em}
   body.hide-note .note{display:none}
+  .en,.en-t,.en-hero{display:none}
+  body.show-en .en{display:block;margin-top:3px;color:var(--muted);font-family:Georgia,"Times New Roman",serif;font-size:.9em;line-height:1.6}
+  body.show-en .en-t{display:block;margin-top:2px;color:var(--muted);font-family:Georgia,"Times New Roman",serif;font-size:.8em;font-weight:400}
+  body.show-en .en-hero{display:block;margin-top:4px;color:var(--muted);font-family:Georgia,"Times New Roman",serif;font-size:.9em}
+  .en-hero small{display:block;font-size:.75em;margin-top:4px}
   .pager{display:flex;justify-content:space-between;margin-top:50px;font-size:.9em}
   .pager a{color:var(--red);text-decoration:none}
   .soon{color:var(--muted);text-align:center;padding:60px 0}
@@ -62,6 +67,7 @@
   <select id="chap" aria-label="选择章回"></select>
   <button id="bBh" class="on" title="显示/隐藏白话">白话</button>
   <button id="bNote" class="on" title="显示/隐藏伏笔">伏笔</button>
+  <button id="bEn" title="显示/隐藏英文">英文</button>
   <button id="bMinus" title="缩小字号">A−</button>
   <button id="bPlus" title="放大字号">A+</button>
   <button id="bDark" title="夜间模式">☾</button>
@@ -43245,7 +43251,37 @@ function render(id){
   const prev=CHAPTERS[idx-1], next=CHAPTERS[idx+1];
   h+=`<div class="pager"><span>${prev?`<a href="#${prev.id}">← ${prev.n}</a>`:""}</span><span>${next?`<a href="#${next.id}">${next.n} →</a>`:""}</span></div>`;
   app.innerHTML=h;
+  app.dataset.en="";
   document.getElementById("chap").value=id;
+}
+// English (loaded per chapter from en/chN.json, only when switched on)
+const EN_CACHE={};
+let enOn=false;
+function loadEn(id){
+  if(!EN_CACHE[id]) EN_CACHE[id]=fetch(`en/${id}.json`).then(r=>r.ok?r.json():null).catch(()=>null)
+    .then(d=>{ if(!d) delete EN_CACHE[id]; return d; });
+  return EN_CACHE[id];
+}
+function fillEn(){
+  const app=document.getElementById("app"), id=app.dataset.ch;
+  if(!enOn || !id || app.dataset.en===id) return;
+  app.dataset.en=id;
+  loadEn(id).then(d=>{
+    if(app.dataset.ch!==id) return;
+    const hero=app.querySelector(".hero");
+    const x=document.createElement("div"); x.className="en-hero";
+    if(!d){ x.textContent="English translation of this chapter is not available yet."; hero.appendChild(x); return; }
+    x.innerHTML=`${esc(d.title||"")}<small>English translated by AI from the original text, for reference · 英文为 AI 据原文翻译，仅供参考</small>`;
+    hero.appendChild(x);
+    app.querySelectorAll("section.sec h2").forEach((h2,i)=>{
+      if(d.secs && d.secs[i]){ const t=document.createElement("span"); t.className="en-t"; t.textContent=d.secs[i]; h2.appendChild(t); }
+    });
+    app.querySelectorAll(".pair").forEach((pr,i)=>{
+      if(d.p && d.p[i]){ const e=document.createElement("div"); e.className="en"; e.lang="en"; e.textContent=d.p[i]; pr.appendChild(e); }
+    });
+    const hash=location.hash.slice(1);
+    if(hash.includes("-s")){ const el=document.getElementById(hash); if(el) el.scrollIntoView(); }
+  });
 }
 
 function route(){
@@ -43257,6 +43293,7 @@ function route(){
     if(!hash.includes("-s")) window.scrollTo(0,0);
   }
   if(hash.includes("-s")){ const el=document.getElementById(hash); if(el) el.scrollIntoView(); }
+  fillEn();
 }
 
 // controls
@@ -43271,6 +43308,12 @@ function toggle(btn,cls,key){
 }
 toggle(document.getElementById("bBh"),"hide-bh","hlm-bh");
 toggle(document.getElementById("bNote"),"hide-note","hlm-note");
+(()=>{
+  const btn=document.getElementById("bEn");
+  const apply=on=>{ enOn=on; document.body.classList.toggle("show-en",on); btn.classList.toggle("on",on); if(on) fillEn(); };
+  apply(store.get("hlm-en",false));
+  btn.onclick=()=>{ const on=!enOn; apply(on); store.set("hlm-en",on); };
+})();
 
 let fs=store.get("hlm-fs",parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs"))||18);
 const setFs=v=>{ fs=Math.max(14,Math.min(26,v)); document.documentElement.style.setProperty("--fs",fs+"px"); store.set("hlm-fs",fs); };
