@@ -8,12 +8,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#f6f1e7; --paper:#fffdf8; --ink:#2b2622; --muted:#7a6f64; --en:#3a3430; --line:#e6dccb;
+    --bg:#f6f1e7; --paper:#fffdf8; --ink:#2b2622; --muted:#7a6f64; --en:#2b2622; --line:#e6dccb;
     --red:#9e2a2b; --red-soft:#f3e3df; --note:#f7efe0; --note-line:#d9b779;
     --fs:18px;
   }
   body.dark{
-    --bg:#1b1917; --paper:#24211e; --ink:#e8e1d6; --muted:#a39888; --en:#d9d1c4; --line:#3a352f;
+    --bg:#1b1917; --paper:#24211e; --ink:#e8e1d6; --muted:#a39888; --en:#e8e1d6; --line:#3a352f;
     --red:#e07a6a; --red-soft:#3a2724; --note:#2e2922; --note-line:#8c7243;
   }
   *{box-sizing:border-box}
@@ -39,15 +39,16 @@
   .yw{font-weight:600}
   .yw.poem{letter-spacing:.02em}
   .bh{margin-top:2px}
-  body.hide-bh .bh{display:none}
-  body.hide-bh .pair{cursor:pointer}
-  body.hide-bh .pair.peek .bh{display:block}
+  body.hide-bh .bh,body.hide-yw .yw{display:none}
+  body.hide-bh .pair,body.hide-yw .pair{cursor:pointer}
+  body.hide-bh .pair.peek .bh,body.hide-yw .pair.peek .yw{display:block}
   .note{background:var(--note);border-left:3px solid var(--note-line);border-radius:6px;padding:12px 18px;margin:8px 0 0;font-size:.92em}
   .note h3{margin:0 0 6px;font-size:.95em;color:var(--red)}
   .note ul{margin:0;padding-left:1.2em}
   body.hide-note .note{display:none}
   .en,.en-t,.en-hero{display:none}
-  body.show-en .en{display:block;margin-top:6px;padding-left:10px;border-left:2px solid var(--line);color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:.95em;line-height:1.65}
+  body.show-en .en{display:block;margin-top:8px;padding:1px 0 1px 12px;border-left:3px solid var(--note-line);max-width:42em;color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1em;font-weight:400;line-height:1.7;letter-spacing:.005em}
+  body.show-en.hide-yw.hide-bh .pair .en{margin-top:0}
   body.show-en .en-t{display:block;margin-top:2px;color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:.8em;font-weight:500;letter-spacing:0}
   body.show-en .en-hero{display:block;margin-top:4px;color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:.95em}
   .en-hero small{display:block;font-size:.75em;margin-top:4px}
@@ -65,6 +66,7 @@
   <span class="brand">红楼梦·逐句精读</span>
   <a class="navlink" href="zhouyi/lesson01.html" title="周易课程：第一课">周易课程</a>
   <select id="chap" aria-label="选择章回"></select>
+  <button id="bYw" class="on" title="显示/隐藏原文">原文</button>
   <button id="bBh" class="on" title="显示/隐藏白话">白话</button>
   <button id="bNote" class="on" title="显示/隐藏伏笔">伏笔</button>
   <button id="bEn" title="显示/隐藏英文">英文</button>
@@ -43312,13 +43314,31 @@ function toggle(btn,cls,key){
   let on=store.get(key,true); apply(on);
   btn.onclick=()=>{ on=!on; apply(on); store.set(key,on); };
 }
-toggle(document.getElementById("bBh"),"hide-bh","hlm-bh");
 toggle(document.getElementById("bNote"),"hide-note","hlm-note");
+// 原文 / 白话 / 英文: keep at least one text layer visible
 (()=>{
-  const btn=document.getElementById("bEn");
-  const apply=on=>{ enOn=on; document.body.classList.toggle("show-en",on); btn.classList.toggle("on",on); if(on) fillEn(); };
-  apply(store.get("hlm-en",false));
-  btn.onclick=()=>{ const on=!enOn; apply(on); store.set("hlm-en",on); };
+  const L={
+    yw:{btn:document.getElementById("bYw"),key:"hlm-yw",def:true},
+    bh:{btn:document.getElementById("bBh"),key:"hlm-bh",def:true},
+    en:{btn:document.getElementById("bEn"),key:"hlm-en",def:false}
+  };
+  const st={}; for(const k in L) st[k]=store.get(L[k].key,L[k].def);
+  if(!st.yw&&!st.bh&&!st.en) st.yw=true;
+  const apply=()=>{
+    enOn=st.en;
+    document.body.classList.toggle("hide-yw",!st.yw);
+    document.body.classList.toggle("hide-bh",!st.bh);
+    document.body.classList.toggle("show-en",st.en);
+    for(const k in L) L[k].btn.classList.toggle("on",st[k]);
+    if(st.en) fillEn();
+  };
+  for(const k in L) L[k].btn.onclick=()=>{
+    st[k]=!st[k];
+    if(!st.yw&&!st.bh&&!st.en) st[k==="yw"?"bh":"yw"]=true;
+    for(const j in L) store.set(L[j].key,st[j]);
+    apply();
+  };
+  apply();
 })();
 
 let fs=store.get("hlm-fs",parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs"))||18);
@@ -43332,9 +43352,10 @@ const setDark=d=>{ document.body.classList.toggle("dark",d); bDark.textContent=d
 setDark(store.get("hlm-dark",false));
 bDark.onclick=()=>setDark(!document.body.classList.contains("dark"));
 
-// tap to peek 白话 when hidden
+// tap to peek 原文/白话 when hidden
 document.getElementById("app").addEventListener("click",e=>{
-  if(!document.body.classList.contains("hide-bh")) return;
+  const b=document.body.classList;
+  if(!b.contains("hide-bh")&&!b.contains("hide-yw")) return;
   const p=e.target.closest(".pair"); if(p) p.classList.toggle("peek");
 });
 
