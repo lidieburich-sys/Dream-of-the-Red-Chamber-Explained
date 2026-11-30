@@ -8,12 +8,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#f6f1e7; --paper:#fffdf8; --ink:#2b2622; --muted:#7a6f64; --line:#e6dccb;
+    --bg:#f6f1e7; --paper:#fffdf8; --ink:#2b2622; --muted:#7a6f64; --en:#3a3430; --line:#e6dccb;
     --red:#9e2a2b; --red-soft:#f3e3df; --note:#f7efe0; --note-line:#d9b779;
     --fs:18px;
   }
   body.dark{
-    --bg:#1b1917; --paper:#24211e; --ink:#e8e1d6; --muted:#a39888; --line:#3a352f;
+    --bg:#1b1917; --paper:#24211e; --ink:#e8e1d6; --muted:#a39888; --en:#d9d1c4; --line:#3a352f;
     --red:#e07a6a; --red-soft:#3a2724; --note:#2e2922; --note-line:#8c7243;
   }
   *{box-sizing:border-box}
@@ -47,9 +47,9 @@
   .note ul{margin:0;padding-left:1.2em}
   body.hide-note .note{display:none}
   .en,.en-t,.en-hero{display:none}
-  body.show-en .en{display:block;margin-top:3px;color:var(--muted);font-family:Georgia,"Times New Roman",serif;font-size:.9em;line-height:1.6}
-  body.show-en .en-t{display:block;margin-top:2px;color:var(--muted);font-family:Georgia,"Times New Roman",serif;font-size:.8em;font-weight:400}
-  body.show-en .en-hero{display:block;margin-top:4px;color:var(--muted);font-family:Georgia,"Times New Roman",serif;font-size:.9em}
+  body.show-en .en{display:block;margin-top:6px;padding-left:10px;border-left:2px solid var(--line);color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:.95em;line-height:1.65}
+  body.show-en .en-t{display:block;margin-top:2px;color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:.8em;font-weight:500;letter-spacing:0}
+  body.show-en .en-hero{display:block;margin-top:4px;color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:.95em}
   .en-hero small{display:block;font-size:.75em;margin-top:4px}
   .pager{display:flex;justify-content:space-between;margin-top:50px;font-size:.9em}
   .pager a{color:var(--red);text-decoration:none}
@@ -43278,6 +43278,12 @@ function fillEn(){
     });
     app.querySelectorAll(".pair").forEach((pr,i)=>{
       if(d.p && d.p[i]){ const e=document.createElement("div"); e.className="en"; e.lang="en"; e.textContent=d.p[i]; pr.appendChild(e); }
+    });
+    app.querySelectorAll(".note h3").forEach(h3=>{
+      if(d.n && d.n.length){ const t=document.createElement("span"); t.className="en-t"; t.textContent="Foreshadowing and deeper meaning"; h3.appendChild(t); }
+    });
+    app.querySelectorAll(".note li").forEach((li,i)=>{
+      if(d.n && d.n[i]){ const e=document.createElement("div"); e.className="en"; e.lang="en"; e.textContent=d.n[i]; li.appendChild(e); }
     });
     const hash=location.hash.slice(1);
     if(hash.includes("-s")){ const el=document.getElementById(hash); if(el) el.scrollIntoView(); }
