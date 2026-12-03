@@ -46,12 +46,12 @@
   .note h3{margin:0 0 6px;font-size:.95em;color:var(--red)}
   .note ul{margin:0;padding-left:1.2em}
   body.hide-note .note{display:none}
-  .en,.en-t,.en-hero{display:none}
-  body.show-en .en{display:block;margin-top:8px;padding:1px 0 1px 12px;border-left:3px solid var(--note-line);max-width:42em;color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1em;font-weight:400;line-height:1.7;letter-spacing:.005em}
-  body.show-en.hide-yw.hide-bh .pair .en{margin-top:0}
-  body.show-en .en-t{display:block;margin-top:2px;color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:.8em;font-weight:500;letter-spacing:0}
-  body.show-en .en-hero{display:block;margin-top:4px;color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:.95em}
-  .en-hero small{display:block;font-size:.75em;margin-top:4px}
+  .en,.en-t,.en-hero,.es,.es-t,.es-hero{display:none}
+  body.show-en .en,body.show-es .es{display:block;margin-top:8px;padding:1px 0 1px 12px;border-left:3px solid var(--note-line);color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1em;font-weight:400;line-height:1.7;letter-spacing:.005em}
+  body.hide-yw.hide-bh .pair .en,body.hide-yw.hide-bh:not(.show-en) .pair .es{margin-top:0}
+  body.show-en .en-t,body.show-es .es-t{display:block;margin-top:2px;color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:.8em;font-weight:500;letter-spacing:0}
+  body.show-en .en-hero,body.show-es .es-hero{display:block;margin-top:4px;color:var(--en);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:.95em}
+  .en-hero small,.es-hero small{display:block;font-size:.75em;margin-top:4px}
   .pager{display:flex;justify-content:space-between;margin-top:50px;font-size:.9em}
   .pager a{color:var(--red);text-decoration:none}
   .soon{color:var(--muted);text-align:center;padding:60px 0}
@@ -70,6 +70,7 @@
   <button id="bBh" class="on" title="显示/隐藏白话">白话</button>
   <button id="bNote" class="on" title="显示/隐藏伏笔">伏笔</button>
   <button id="bEn" title="显示/隐藏英文">英文</button>
+  <button id="bEs" title="显示/隐藏西班牙语" hidden>西语</button>
   <button id="bMinus" title="缩小字号">A−</button>
   <button id="bPlus" title="放大字号">A+</button>
   <button id="bDark" title="夜间模式">☾</button>
@@ -43253,44 +43254,46 @@ function render(id){
   const prev=CHAPTERS[idx-1], next=CHAPTERS[idx+1];
   h+=`<div class="pager"><span>${prev?`<a href="#${prev.id}">← ${prev.n}</a>`:""}</span><span>${next?`<a href="#${next.id}">${next.n} →</a>`:""}</span></div>`;
   app.innerHTML=h;
-  app.dataset.en="";
+  app.dataset.en=""; app.dataset.es="";
   document.getElementById("chap").value=id;
 }
-// English (loaded per chapter from en/chN.json, only when switched on)
-const EN_CACHE={};
+// Translations (loaded per chapter from en/chN.json or es/chN.json, only when switched on)
+const TR={
+  en:{label:"English translated by AI from the original text, for reference · 英文为 AI 据原文翻译，仅供参考",miss:"English translation of this chapter is not available yet.",note:"Foreshadowing and deeper meaning"},
+  es:{label:"Español traducido por IA a partir del texto original, solo como referencia · 西班牙文为 AI 据原文翻译，仅供参考",miss:"La traducción al español de este capítulo aún no está disponible.",note:"Presagios y sentido profundo"}
+};
+const TR_CACHE={}, trOn={en:false,es:false};
 let enOn=false;
-function loadEn(id){
-  if(!EN_CACHE[id]) EN_CACHE[id]=fetch(`en/${id}.json`).then(r=>r.ok?r.json():null).catch(()=>null)
-    .then(d=>{ if(!d) delete EN_CACHE[id]; return d; });
-  return EN_CACHE[id];
+function loadTr(lang,id){
+  const k=lang+"/"+id;
+  if(!TR_CACHE[k]) TR_CACHE[k]=fetch(`${lang}/${id}.json`).then(r=>r.ok?r.json():null).catch(()=>null)
+    .then(d=>{ if(!d) delete TR_CACHE[k]; return d; });
+  return TR_CACHE[k];
 }
-function fillEn(){
-  const app=document.getElementById("app"), id=app.dataset.ch;
-  if(!enOn || !id || app.dataset.en===id) return;
-  app.dataset.en=id;
-  loadEn(id).then(d=>{
+// keep English before Spanish whichever loads first
+function addTr(parent,el,lang){
+  const after=lang==="en"?parent.querySelector(":scope>.es,:scope>.es-t,:scope>.es-hero"):null;
+  after?parent.insertBefore(el,after):parent.appendChild(el);
+}
+function fillLang(lang){
+  const app=document.getElementById("app"), id=app.dataset.ch, T=TR[lang];
+  if(!trOn[lang] || !id || app.dataset[lang]===id) return;
+  app.dataset[lang]=id;
+  loadTr(lang,id).then(d=>{
     if(app.dataset.ch!==id) return;
+    const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); e.className=cls; e.lang=lang; if(txt!=null) e.textContent=txt; return e; };
     const hero=app.querySelector(".hero");
-    const x=document.createElement("div"); x.className="en-hero";
-    if(!d){ x.textContent="English translation of this chapter is not available yet."; hero.appendChild(x); return; }
-    x.innerHTML=`${esc(d.title||"")}<small>English translated by AI from the original text, for reference · 英文为 AI 据原文翻译，仅供参考</small>`;
-    hero.appendChild(x);
-    app.querySelectorAll("section.sec h2").forEach((h2,i)=>{
-      if(d.secs && d.secs[i]){ const t=document.createElement("span"); t.className="en-t"; t.textContent=d.secs[i]; h2.appendChild(t); }
-    });
-    app.querySelectorAll(".pair").forEach((pr,i)=>{
-      if(d.p && d.p[i]){ const e=document.createElement("div"); e.className="en"; e.lang="en"; e.textContent=d.p[i]; pr.appendChild(e); }
-    });
-    app.querySelectorAll(".note h3").forEach(h3=>{
-      if(d.n && d.n.length){ const t=document.createElement("span"); t.className="en-t"; t.textContent="Foreshadowing and deeper meaning"; h3.appendChild(t); }
-    });
-    app.querySelectorAll(".note li").forEach((li,i)=>{
-      if(d.n && d.n[i]){ const e=document.createElement("div"); e.className="en"; e.lang="en"; e.textContent=d.n[i]; li.appendChild(e); }
-    });
+    if(!d){ addTr(hero,mk("div",lang+"-hero",T.miss),lang); return; }
+    const x=mk("div",lang+"-hero"); x.innerHTML=`${esc(d.title||"")}<small>${T.label}</small>`; addTr(hero,x,lang);
+    app.querySelectorAll("section.sec h2").forEach((h2,i)=>{ if(d.secs && d.secs[i]) addTr(h2,mk("span",lang+"-t",d.secs[i]),lang); });
+    app.querySelectorAll(".pair").forEach((pr,i)=>{ if(d.p && d.p[i]) addTr(pr,mk("div",lang,d.p[i]),lang); });
+    if(d.n && d.n.length) app.querySelectorAll(".note h3").forEach(h3=>addTr(h3,mk("span",lang+"-t",T.note),lang));
+    app.querySelectorAll(".note li").forEach((li,i)=>{ if(d.n && d.n[i]) addTr(li,mk("div",lang,d.n[i]),lang); });
     const hash=location.hash.slice(1);
     if(hash.includes("-s")){ const el=document.getElementById(hash); if(el) el.scrollIntoView(); }
   });
 }
+function fillEn(){ fillLang("en"); fillLang("es"); }
 
 function route(){
   const hash=location.hash.slice(1);
@@ -43315,26 +43318,29 @@ function toggle(btn,cls,key){
   btn.onclick=()=>{ on=!on; apply(on); store.set(key,on); };
 }
 toggle(document.getElementById("bNote"),"hide-note","hlm-note");
-// 原文 / 白话 / 英文: keep at least one text layer visible
+// 原文 / 白话 / 英文 / 西语: keep at least one text layer visible
 (()=>{
   const L={
     yw:{btn:document.getElementById("bYw"),key:"hlm-yw",def:true},
     bh:{btn:document.getElementById("bBh"),key:"hlm-bh",def:true},
-    en:{btn:document.getElementById("bEn"),key:"hlm-en",def:false}
+    en:{btn:document.getElementById("bEn"),key:"hlm-en",def:false},
+    es:{btn:document.getElementById("bEs"),key:"hlm-es",def:false}
   };
   const st={}; for(const k in L) st[k]=store.get(L[k].key,L[k].def);
-  if(!st.yw&&!st.bh&&!st.en) st.yw=true;
+  const none=()=>!st.yw&&!st.bh&&!st.en&&!st.es;
+  if(none()) st.yw=true;
   const apply=()=>{
-    enOn=st.en;
+    enOn=st.en; trOn.en=st.en; trOn.es=st.es;
     document.body.classList.toggle("hide-yw",!st.yw);
     document.body.classList.toggle("hide-bh",!st.bh);
     document.body.classList.toggle("show-en",st.en);
+    document.body.classList.toggle("show-es",st.es);
     for(const k in L) L[k].btn.classList.toggle("on",st[k]);
-    if(st.en) fillEn();
+    fillEn();
   };
   for(const k in L) L[k].btn.onclick=()=>{
     st[k]=!st[k];
-    if(!st.yw&&!st.bh&&!st.en) st[k==="yw"?"bh":"yw"]=true;
+    if(none()) st[k==="yw"?"bh":"yw"]=true;
     for(const j in L) store.set(L[j].key,st[j]);
     apply();
   };
